@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOKOON</title>
+<style>
+:root{--bg:#eef1f2;--card:#fff;--ink:#12242e;--brass:#8a6420;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a21;--card:#172831;--ink:#e8eef0;--brass:#d6ad62;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tahoma,sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:12px;border-bottom:2px solid var(--brass)}
+h1{font-size:1.3rem;margin:0}
+main,dialog{max-width:900px;margin:auto;padding:14px}
+button,input{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--brass);background:var(--card);color:var(--ink)}
+button{cursor:pointer}
+label input{display:block;width:100%}
+form{display:grid;gap:10px}
+nav{position:fixed;inset:0 0 0 auto;width:220px;background:var(--card);box-shadow:0 0 30px #0006;padding:16px;display:grid;align-content:start;gap:10px;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.box{background:var(--card);border-radius:12px;padding:10px;margin-bottom:10px;text-align:center;overflow-wrap:anywhere}
+.box img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+dialog{background:var(--card);color:var(--ink);border:0;border-radius:12px;width:min(92vw,400px)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><button id="menu" aria-label="القايمة">☰</button><h1>SOKOON</h1></header>
+<nav id="nav" hidden><a data-go="shop"><button>المتجر</button></a><a data-go="admin"><button>الأدمن</button></a><a data-go="contact"><button>كونتاكت</button></a></nav>
+<main>
+<p id="msg" role="status"></p>
+<section id="shop"><div class="grid" id="list"></div></section>
+<section id="admin" hidden>
+<form id="login"><label>الإيميل <input name="email" type="email" required></label><label>الباسورد <input name="password" type="password" required></label><button>دخول</button></form>
+<div id="panel" hidden>
+<h2>الأوردرات</h2><button id="refresh">تحديث</button><div id="orders"></div>
+<h2>ضيف ساعة</h2>
+<form id="add"><label>الصورة <input name="photo" type="file" accept="image/*" required></label><label>السعر <input name="price" type="number" min="1" required></label><button>ضيف</button></form>
+<h2>ساعاتي</h2><div class="grid" id="mine"></div>
+<button id="logout">خروج</button>
+</div>
+</section>
+<section id="contact" hidden><h2>كلمنا</h2><p id="info"></p></section>
+</main>
+<dialog id="dlg"><form id="order"><b id="chosen"></b><label>الاسم <input name="name" required maxlength="90"></label><label>الموبايل <input name="phone" type="tel" required maxlength="25"></label><label>العنوان <input name="address" required maxlength="290"></label><button>أكد الأوردر</button><button type="button" id="close">قفل</button><p id="omsg"></p></form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ===== املا التلات سطور دول =====
+const URL_ = 'https://nmulprerdtszclsadbgb.supabase.co';
+const KEY = 'sb_publishable_b5tXBFEKLJIGA4yoWjdxdQ_CropMepQ';
+const CONTACT = 'رقم التواصل هيتضاف قريباً';
+// ================================
+const $=id=>document.getElementById(id);
+const el=(tag,props,parent)=>{const e=Object.assign(document.createElement(tag),props);parent.append(e);return e};
+const say=t=>$('msg').textContent=t;
+$('info').textContent=CONTACT;
+let db,chosen;
+$('menu').onclick=()=>$('nav').hidden=!$('nav').hidden;
+document.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>{
+  ['shop','admin','contact'].forEach(id=>$(id).hidden=id!==a.dataset.go);
+  $('nav').hidden=true;say('');
+});
+$('close').onclick=()=>$('dlg').close();
+
+async function watches(){
+  const {data,error}=await db.from('watches').select().eq('active',true).order('id',{ascending:false});
+  if(error)return say('مش عارف أحمل الساعات.');
+  $('list').textContent=$('mine').textContent='';
+  data.forEach(w=>{
+    for(const own of [false,true]){
+      const c=el('div',{className:'box'},$(own?'mine':'list'));
+      el('img',{src:w.img,alt:'ساعة '+w.id},c);
+      el('p',{textContent:'رقم '+w.id+' - '+w.price+' جنيه'},c);
+      el('button',{textContent:own?'امسح':'اطلب',onclick:async()=>{
+        if(own){const r=await db.from('watches').update({active:false}).eq('id',w.id);if(r.error)say('متمسحتش.');watches()}
+        else{chosen=w.id;$('chosen').textContent='ساعة رقم '+w.id+' - '+w.price+' جنيه';$('omsg').textContent='';$('dlg').showModal()}
+      }},c);
+    }
+  });
+}
+async function orders(){
+  const {data,error}=await db.from('orders').select('*,watches(price)').order('id',{ascending:false});
+  if(error)return say('مش عارف أحمل الأوردرات.');
+  $('orders').textContent=data.length?'':'مفيش أوردرات لسه.';
+  data.forEach(o=>{
+    const c=el('div',{className:'box'},$('orders'));
+    for(const t of ['أوردر '+o.id+' - ساعة رقم '+o.watch_id+' - '+o.watches.price+' جنيه',o.name+' - '+o.phone,o.address,new Date(o.created_at).toLocaleString('ar-EG')])el('div',{textContent:t},c);
+    el('button',{textContent:o.done?'تم ✓':'علّم إنه تم',onclick:async()=>{await db.from('orders').update({done:!o.done}).eq('id',o.id);orders()}},c);
+  });
+}
+function session(s){$('login').hidden=!!s;$('panel').hidden=!s;if(s)orders();else $('orders').textContent=''}
+
+if(!window.supabase||!URL_.startsWith('http'))say('لسه محتاج تربط قاعدة البيانات.');
+else{
+  db=supabase.createClient(URL_,KEY);
+  watches();
+  db.auth.onAuthStateChange((e,s)=>setTimeout(()=>session(s)));
+  $('login').onsubmit=async e=>{e.preventDefault();const r=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));say(r.error?'الإيميل أو الباسورد غلط.':'')};
+  $('logout').onclick=()=>db.auth.signOut();
+  $('refresh').onclick=orders;
+  $('order').onsubmit=async e=>{
+    e.preventDefault();
+    const f=e.target,b=f.querySelector('button');b.disabled=true;
+    const {error}=await db.from('orders').insert({watch_id:chosen,...Object.fromEntries(new FormData(f))});
+    $('omsg').textContent=error?'الأوردر متسجلش، جرّب تاني.':'الأوردر اتسجل، هنكلمك للتأكيد.';
+    if(!error)f.reset();
+    b.disabled=false;
+  };
+  $('add').onsubmit=async e=>{
+    e.preventDefault();
+    const f=e.target;
+    try{
+      const i=await createImageBitmap(f.photo.files[0]),k=Math.min(1,700/Math.max(i.width,i.height));
+      const cv=document.createElement('canvas');cv.width=i.width*k;cv.height=i.height*k;
+      cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);
+      const {error}=await db.from('watches').insert({img:cv.toDataURL('image/jpeg',.8),price:f.price.value});
+      if(error)throw error;
+      f.reset();say('اتضافت.');watches();
+    }catch(x){say('الساعة متضافتش.')}
+  };
+}
+</script>
+</body>
+</html>
