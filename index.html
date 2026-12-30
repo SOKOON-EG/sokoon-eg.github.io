@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,39 +16,59 @@ button,input{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--
 button{cursor:pointer}
 label input{display:block;width:100%}
 form{display:grid;gap:10px}
-nav{position:fixed;inset:0 0 0 auto;width:220px;background:var(--card);box-shadow:0 0 30px #0006;padding:16px;display:grid;align-content:start;gap:10px;z-index:2}
+nav{position:fixed;inset:0 auto 0 0;width:220px;background:var(--card);box-shadow:0 0 30px #0006;padding:16px;display:grid;align-content:start;gap:10px;z-index:2}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .box{background:var(--card);border-radius:12px;padding:10px;margin-bottom:10px;text-align:center;overflow-wrap:anywhere}
 .box img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 dialog{background:var(--card);color:var(--ink);border:0;border-radius:12px;width:min(92vw,400px)}
 [hidden]{display:none!important}
+/* skin */
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#1f2b26;--brass:#8a7448}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1714;--card:#17221e;--ink:#eee8da;--brass:#c9b27c}}
+header{position:relative;justify-content:center;padding:28px 12px 18px;border-bottom:1px solid var(--brass);text-align:center}
+#menu{position:absolute;left:12px;top:24px;border:0;background:none;font-size:1.6rem}
+h1{font:400 2rem Georgia,serif;letter-spacing:.35em;padding-left:.35em}
+h1::after{content:"Time, quietly.";display:block;font:0.85rem Tahoma,sans-serif;letter-spacing:0;color:var(--brass)}
+button{border-radius:999px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.box{border:1px solid #8a744840;border-radius:18px;padding:8px}
+.box img{border-radius:12px}
+.box p{font-weight:700;color:var(--brass);margin:8px 0}
+#shop .box button{width:100%;background:var(--ink);color:var(--bg);border:0}
+nav button{width:100%}
+.box img{cursor:zoom-in}
+#zoom{width:96vw;max-width:700px;padding:8px}
+#zoom img{display:block;width:100%;max-height:85vh;object-fit:contain;border-radius:8px}
+#zoom::backdrop{background:#000d}
 </style>
 </head>
 <body>
-<header><button id="menu" aria-label="القايمة">☰</button><h1>SOKOON</h1></header>
-<nav id="nav" hidden><a data-go="shop"><button>المتجر</button></a><a data-go="admin"><button>الأدمن</button></a><a data-go="contact"><button>كونتاكت</button></a></nav>
+<header><button id="menu" aria-label="Menu">☰</button><h1>SOKOON</h1></header>
+<nav id="nav" hidden><a data-go="shop"><button>Shop</button></a><a data-go="admin"><button>Admin</button></a><a data-go="contact"><button>Contact</button></a></nav>
 <main>
 <p id="msg" role="status"></p>
 <section id="shop"><div class="grid" id="list"></div></section>
 <section id="admin" hidden>
-<form id="login"><label>الإيميل <input name="email" type="email" required></label><label>الباسورد <input name="password" type="password" required></label><button>دخول</button></form>
+<form id="login"><label>Email <input name="email" type="email" required></label><label>Password <input name="password" type="password" required></label><button>Log in</button></form>
 <div id="panel" hidden>
-<h2>الأوردرات</h2><button id="refresh">تحديث</button><div id="orders"></div>
-<h2>ضيف ساعة</h2>
-<form id="add"><label>الصورة <input name="photo" type="file" accept="image/*" required></label><label>السعر <input name="price" type="number" min="1" required></label><button>ضيف</button></form>
-<h2>ساعاتي</h2><div class="grid" id="mine"></div>
-<button id="logout">خروج</button>
+<h2>Orders</h2><button id="refresh">Refresh</button><div id="orders"></div>
+<h2>Add a watch</h2>
+<form id="add"><label>Photo <input name="photo" type="file" accept="image/*" required></label><label>Price (EGP) <input name="price" type="number" min="1" required></label><button>Add</button></form>
+<h2>My watches</h2><div class="grid" id="mine"></div>
+<button id="logout">Log out</button>
 </div>
 </section>
-<section id="contact" hidden><h2>كلمنا</h2><p id="info"></p></section>
+<section id="contact" hidden><h2>Get in touch</h2><p id="info"></p></section>
 </main>
-<dialog id="dlg"><form id="order"><b id="chosen"></b><label>الاسم <input name="name" required maxlength="90"></label><label>الموبايل <input name="phone" type="tel" required maxlength="25"></label><label>العنوان <input name="address" required maxlength="290"></label><button>أكد الأوردر</button><button type="button" id="close">قفل</button><p id="omsg"></p></form></dialog>
+<dialog id="zoom" onclick="this.close()"><img id="big" alt="Watch"></dialog>
+<dialog id="dlg"><form id="order"><b id="chosen"></b><label>Name <input name="name" required maxlength="90"></label><label>Mobile <input name="phone" type="tel" required maxlength="25"></label><label>Address <input name="address" required maxlength="290"></label><button>Confirm order</button><button type="button" id="close">Close</button><p id="omsg"></p></form></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-// ===== املا التلات سطور دول =====
+// ===== settings =====
 const URL_ = 'https://nmulprerdtszclsadbgb.supabase.co';
 const KEY = 'sb_publishable_b5tXBFEKLJIGA4yoWjdxdQ_CropMepQ';
-const CONTACT = 'رقم التواصل هيتضاف قريباً';
+const CONTACT = 'Contact number coming soon.';
 // ================================
 const $=id=>document.getElementById(id);
 const el=(tag,props,parent)=>{const e=Object.assign(document.createElement(tag),props);parent.append(e);return e};
@@ -64,45 +84,45 @@ $('close').onclick=()=>$('dlg').close();
 
 async function watches(){
   const {data,error}=await db.from('watches').select().eq('active',true).order('id',{ascending:false});
-  if(error)return say('مش عارف أحمل الساعات.');
+  if(error)return say('Could not load the watches.');
   $('list').textContent=$('mine').textContent='';
   data.forEach(w=>{
     for(const own of [false,true]){
       const c=el('div',{className:'box'},$(own?'mine':'list'));
-      el('img',{src:w.img,alt:'ساعة '+w.id},c);
-      el('p',{textContent:'رقم '+w.id+' - '+w.price+' جنيه'},c);
-      el('button',{textContent:own?'امسح':'اطلب',onclick:async()=>{
-        if(own){const r=await db.from('watches').update({active:false}).eq('id',w.id);if(r.error)say('متمسحتش.');watches()}
-        else{chosen=w.id;$('chosen').textContent='ساعة رقم '+w.id+' - '+w.price+' جنيه';$('omsg').textContent='';$('dlg').showModal()}
+      el('img',{src:w.img,alt:'Watch',onclick:()=>{$('big').src=w.img;$('zoom').showModal()}},c);
+      el('p',{textContent:(own?'No. '+w.id+' - ':'')+w.price+' EGP'},c);
+      el('button',{textContent:own?'Delete':'Order',onclick:async()=>{
+        if(own){const r=await db.from('watches').update({active:false}).eq('id',w.id);if(r.error)say('Could not delete.');watches()}
+        else{chosen=w.id;$('chosen').textContent='Price: '+w.price+' EGP';$('omsg').textContent='';$('dlg').showModal()}
       }},c);
     }
   });
 }
 async function orders(){
   const {data,error}=await db.from('orders').select('*,watches(price)').order('id',{ascending:false});
-  if(error)return say('مش عارف أحمل الأوردرات.');
-  $('orders').textContent=data.length?'':'مفيش أوردرات لسه.';
+  if(error)return say('Could not load the orders.');
+  $('orders').textContent=data.length?'':'No orders yet.';
   data.forEach(o=>{
     const c=el('div',{className:'box'},$('orders'));
-    for(const t of ['أوردر '+o.id+' - ساعة رقم '+o.watch_id+' - '+o.watches.price+' جنيه',o.name+' - '+o.phone,o.address,new Date(o.created_at).toLocaleString('ar-EG')])el('div',{textContent:t},c);
-    el('button',{textContent:o.done?'تم ✓':'علّم إنه تم',onclick:async()=>{await db.from('orders').update({done:!o.done}).eq('id',o.id);orders()}},c);
+    for(const t of ['Order '+o.id+' - Watch No. '+o.watch_id+' - '+o.watches.price+' EGP',o.name+' - '+o.phone,o.address,new Date(o.created_at).toLocaleString('en-GB')])el('div',{textContent:t},c);
+    el('button',{textContent:o.done?'Done ✓':'Mark as done',onclick:async()=>{await db.from('orders').update({done:!o.done}).eq('id',o.id);orders()}},c);
   });
 }
 function session(s){$('login').hidden=!!s;$('panel').hidden=!s;if(s)orders();else $('orders').textContent=''}
 
-if(!window.supabase||!URL_.startsWith('http'))say('لسه محتاج تربط قاعدة البيانات.');
+if(!window.supabase||!URL_.startsWith('http'))say('The database is not connected yet.');
 else{
   db=supabase.createClient(URL_,KEY);
   watches();
   db.auth.onAuthStateChange((e,s)=>setTimeout(()=>session(s)));
-  $('login').onsubmit=async e=>{e.preventDefault();const r=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));say(r.error?'الإيميل أو الباسورد غلط.':'')};
+  $('login').onsubmit=async e=>{e.preventDefault();const r=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));say(r.error?'Wrong email or password.':'')};
   $('logout').onclick=()=>db.auth.signOut();
   $('refresh').onclick=orders;
   $('order').onsubmit=async e=>{
     e.preventDefault();
     const f=e.target,b=f.querySelector('button');b.disabled=true;
     const {error}=await db.from('orders').insert({watch_id:chosen,...Object.fromEntries(new FormData(f))});
-    $('omsg').textContent=error?'الأوردر متسجلش، جرّب تاني.':'الأوردر اتسجل، هنكلمك للتأكيد.';
+    $('omsg').textContent=error?'Order not saved, please try again.':'Order received. We will call you to confirm.';
     if(!error)f.reset();
     b.disabled=false;
   };
@@ -110,13 +130,13 @@ else{
     e.preventDefault();
     const f=e.target;
     try{
-      const i=await createImageBitmap(f.photo.files[0]),k=Math.min(1,700/Math.max(i.width,i.height));
+      const i=await createImageBitmap(f.photo.files[0]),k=Math.min(1,1200/Math.max(i.width,i.height));
       const cv=document.createElement('canvas');cv.width=i.width*k;cv.height=i.height*k;
       cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);
       const {error}=await db.from('watches').insert({img:cv.toDataURL('image/jpeg',.8),price:f.price.value});
       if(error)throw error;
-      f.reset();say('اتضافت.');watches();
-    }catch(x){say('الساعة متضافتش.')}
+      f.reset();say('Added.');watches();
+    }catch(x){say('Could not add the watch.')}
   };
 }
 </script>
