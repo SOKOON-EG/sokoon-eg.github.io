@@ -41,17 +41,27 @@ h2{text-align:center;font-size:1.6rem;margin:40px 0 18px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .card{background:var(--w);border:1px solid var(--b);border-radius:18px;padding:8px;text-align:center;overflow:hidden;transition:.35s var(--e);overflow-wrap:anywhere}
 .card:hover{border-color:var(--g);transform:translateY(-4px);box-shadow:0 12px 28px #29251f1f}
-.card .ph{overflow:hidden;border-radius:12px;cursor:zoom-in}
-.card img{display:block;width:100%;aspect-ratio:1;object-fit:cover;transition:.6s var(--e)}
-.card img:hover{transform:scale(1.07)}
+.card .ph{display:flex;direction:ltr;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:12px;cursor:zoom-in}
+.card .ph img{flex:0 0 100%;scroll-snap-align:start;display:block;width:100%;aspect-ratio:1;object-fit:cover;transition:.6s var(--e)}
+.card .ph img:hover{transform:scale(1.07)}
+.dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.dots img{width:28px;height:28px;object-fit:cover;border-radius:50%;border:2px solid var(--b);cursor:pointer}
+.dots img.on{border-color:var(--d)}
+.thumb{width:90px;height:90px;object-fit:cover;border-radius:12px}
 .card p{margin:8px 0;font-weight:600}
 .about{text-align:center;max-width:520px;margin:auto;color:var(--m)}
 footer{background:var(--d);color:var(--b);text-align:center;padding:34px 14px;margin-top:40px}
 dialog{border:0;border-radius:20px;padding:20px;width:min(92vw,400px);background:var(--i);color:var(--d)}
 dialog[open]{animation:rise .4s var(--e)}
 dialog::backdrop{background:#29251fd0;backdrop-filter:blur(6px)}
-#zoom{width:96vw;max-width:700px;padding:8px}
-#zoom img{display:block;width:100%;max-height:75vh;object-fit:contain}
+#zoom{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:12px;background:transparent;border-radius:0;overflow:hidden;color:#F8F5EF}
+#zoom[open]{display:flex;flex-direction:column;justify-content:center;align-items:center;animation:none}
+#zoom .icon{position:absolute;top:14px;right:14px;color:#F8F5EF}
+#zoom::backdrop{background:#171411ee;backdrop-filter:blur(10px);animation:dim .5s ease;transition:opacity .38s}
+#zoom.bye::backdrop{opacity:0}
+#zoom.bye .icon,#zoom.bye .row{opacity:0;transition:.2s}
+@keyframes dim{from{opacity:0}}
+#zoom img{display:block;max-width:100%;max-height:75dvh;border-radius:14px;box-shadow:0 30px 80px #0009}
 #panel{background:var(--i)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stats div{background:var(--b);border-radius:14px;padding:12px;text-align:center;font-size:.8rem}
@@ -85,15 +95,15 @@ dialog::backdrop{background:#29251fd0;backdrop-filter:blur(6px)}
 <div class="stats"><div><b id="sAll">0</b>Orders</div><div><b id="sNew">0</b>Unread</div><div><b id="sSum">0</b>EGP total</div></div>
 <div class="row"><button id="refresh">Refresh</button><button id="read">Mark all read</button><button id="sound"></button><button id="logout">Log out</button></div>
 <div id="orders"></div>
-<h2>Add a product</h2><form id="add"><input name="photo" type="file" accept="image/*" required><input name="price" type="number" min="1" placeholder="Price (EGP)" required><button>Add</button></form>
+<h2>Add a product</h2><form id="add"><label>Photos (select one for each color)<input name="photo" type="file" accept="image/*" multiple required></label><input name="price" type="number" min="1" placeholder="Price (EGP)" required><button>Add</button></form>
 <h2>My products</h2><div class="grid" id="mine"></div>
 </div>
 </section>
 </main>
 <footer id="contact"><div class="logo">SOKOON</div><p id="info"></p></footer>
 <div id="toasts"></div>
-<dialog id="zoom"><button class="icon" aria-label="Close" onclick="zoom.close()">✕</button><img id="big" alt="Product"></dialog>
-<dialog id="dlg"><form id="order"><b id="chosen"></b><input name="name" placeholder="Name" required maxlength="90"><input name="phone" type="tel" placeholder="Mobile" required maxlength="25"><input name="address" placeholder="Address" required maxlength="290"><button>Confirm order</button><button type="button" onclick="dlg.close()">Close</button><p id="omsg"></p></form></dialog>
+<dialog id="zoom"><button class="icon" aria-label="Close" onclick="shut()">✕</button><img id="big" alt="Product"><div class="row" id="arrows"><button onclick="step(-1)">‹</button><button onclick="step(1)">›</button></div></dialog>
+<dialog id="dlg"><form id="order"><img id="pick" class="thumb" alt="Selected color"><b id="chosen"></b><input name="name" placeholder="Name" required maxlength="90"><input name="phone" type="tel" placeholder="Mobile" required maxlength="25"><input name="address" placeholder="Address" required maxlength="290"><button>Confirm order</button><button type="button" onclick="dlg.close()">Close</button><p id="omsg"></p></form></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const URL_='https://nmulprerdtszclsadbgb.supabase.co';
@@ -117,7 +127,8 @@ function go(page,to){
 }
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>go(a.dataset.go,a.dataset.to));
 $('cta').onclick=()=>go('shop','products');
-for(const d of [$('zoom'),$('dlg')])d.onclick=e=>{if(e.target===d)d.close()};
+$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+$('zoom').onclick=e=>{if(e.target===$('zoom')||e.target===$('big'))shut()};
 const soundLabel=()=>$('sound').textContent=mute?'Sound off':'Sound on';
 soundLabel();
 $('sound').onclick=()=>{mute=!mute;store.set('mute',mute?'1':'0');soundLabel()};
@@ -127,6 +138,35 @@ function ding(){
   o.frequency.value=880;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.6);
   o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.6);
 }
+let gallery=[],at=0,from=null,closing=false;
+const EASE='cubic-bezier(.16,1,.3,1)';
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function flight(){
+  const a=from.getBoundingClientRect(),b=$('big').getBoundingClientRect(),k=a.width/Math.min(b.width,b.height);
+  return 'translate('+(a.left+a.width/2-b.left-b.width/2)+'px,'+(a.top+a.height/2-b.top-b.height/2)+'px) scale('+k+')';
+}
+async function view(pics,i,thumb){
+  gallery=pics;at=i;from=thumb;$('big').src=pics[i];$('arrows').hidden=pics.length<2;
+  try{await $('big').decode()}catch(e){}
+  $('zoom').showModal();
+  if(!calm())$('big').animate([{transform:flight(),borderRadius:'24px'},{transform:'none',borderRadius:'14px'}],{duration:650,easing:EASE});
+}
+async function shut(){
+  if(closing)return;closing=true;
+  if(!calm()&&from&&from.isConnected){
+    $('zoom').classList.add('bye');
+    const to=from.parentElement.children[at]===from?flight():'scale(.8)';
+    const m=$('big').animate([{transform:'none'},{transform:to,opacity:.2}],{duration:380,easing:'cubic-bezier(.5,0,.2,1)',fill:'forwards'});
+    await m.finished;m.cancel();
+  }
+  $('zoom').close();$('zoom').classList.remove('bye');closing=false;
+}
+function step(d){
+  at=(at+d+gallery.length)%gallery.length;from=from.parentElement.children[at];
+  $('big').src=gallery[at];
+  if(!calm())$('big').animate([{opacity:0,transform:'translateX('+d*50+'px) scale(.96)'},{opacity:1,transform:'none'}],{duration:450,easing:EASE});
+}
+$('zoom').oncancel=e=>{e.preventDefault();shut()};
 async function products(){
   const {data,error}=await db.from('watches').select().eq('active',true).order('id',{ascending:false});
   if(error)return say('Could not load the products.');
@@ -134,13 +174,23 @@ async function products(){
   data.forEach(w=>{
     for(const own of [false,true]){
       const c=el('div',{className:'card'},$(own?'mine':'list'));
-      el('img',{src:w.img,alt:'Product',loading:'lazy',onclick:()=>{$('big').src=w.img;$('zoom').showModal()}},el('div',{className:'ph'},c));
+      const pics=w.imgs.length?w.imgs:[w.img];
+      let n=0;
+      const ph=el('div',{className:'ph'},c);
+      pics.forEach((src,i)=>el('img',{src,alt:'Color '+(i+1),loading:'lazy',onclick:e=>view(pics,i,e.target)},ph));
+      if(pics.length>1){
+        const dots=el('div',{className:'dots'},c);
+        const mark=()=>[...dots.children].forEach((d,i)=>d.classList.toggle('on',i===n));
+        pics.forEach((src,i)=>el('img',{src,alt:'Color '+(i+1),onclick:()=>ph.scrollTo({left:i*ph.clientWidth,behavior:'smooth'})},dots));
+        ph.onscroll=()=>{n=Math.round(ph.scrollLeft/ph.clientWidth);mark()};
+        mark();
+      }
       el('p',{textContent:(own?'No. '+w.id+' - ':'')+w.price+' EGP'},c);
       el('button',{textContent:own?'Delete':'Order',onclick:async()=>{
         if(own){
           if(!confirm('Delete this product?'))return;
           const r=await db.from('watches').update({active:false}).eq('id',w.id);if(r.error)say('Could not delete.');products();
-        }else{chosen=w.id;$('chosen').textContent='Price: '+w.price+' EGP';$('omsg').textContent='';$('dlg').showModal()}
+        }else{chosen={watch_id:w.id,color:n};$('pick').src=pics[n];$('chosen').textContent=(pics.length>1?'Color '+(n+1)+' - ':'')+w.price+' EGP';$('omsg').textContent='';$('dlg').showModal()}
       }},c);
     }
   });
@@ -155,7 +205,7 @@ function toast(o){
   el('button',{textContent:'✕',onclick:()=>t.remove()},t);
 }
 async function orders(){
-  const {data,error}=await db.from('orders').select('*,watches(price)').order('id',{ascending:false});
+  const {data,error}=await db.from('orders').select('*,watches(price,img,imgs)').order('id',{ascending:false});
   if(error)return say('Could not load the orders.');
   const top=data.length?data[0].id:0;
   if(seen!==null&&top>seen){data.filter(o=>o.id>seen).reverse().forEach(toast);ding()}
@@ -167,6 +217,8 @@ async function orders(){
   data.forEach(o=>{
     const c=el('div',{className:'card order'+(o.id>read?' new':''),id:'o'+o.id},$('orders'));
     for(const x of ['Order #'+o.id+' - Product No. '+o.watch_id+' - '+o.watches.price+' EGP',o.name+' - '+o.phone,o.address,new Date(o.created_at).toLocaleString('en-GB')])el('div',{textContent:x},c);
+    el('img',{className:'thumb',src:o.watches.imgs[o.color]||o.watches.img,alt:'Ordered color'},c);
+    el('div',{textContent:'Color '+(o.color+1)},c);
     el('button',{textContent:o.done?'Done ✓':'Mark as done',onclick:async()=>{await db.from('orders').update({done:!o.done}).eq('id',o.id);orders()}},c);
   });
 }
@@ -187,7 +239,7 @@ else{
   $('order').onsubmit=async e=>{
     e.preventDefault();
     const f=e.target,b=f.querySelector('button');b.disabled=true;
-    const {error}=await db.from('orders').insert({watch_id:chosen,...Object.fromEntries(new FormData(f))});
+    const {error}=await db.from('orders').insert({...chosen,...Object.fromEntries(new FormData(f))});
     $('omsg').textContent=error?'Order not saved, please try again.':'Order received. We will call you to confirm.';
     if(!error)f.reset();
     b.disabled=false;
@@ -196,10 +248,14 @@ else{
     e.preventDefault();
     const f=e.target;
     try{
-      const i=await createImageBitmap(f.photo.files[0]),k=Math.min(1,1200/Math.max(i.width,i.height));
-      const cv=document.createElement('canvas');cv.width=i.width*k;cv.height=i.height*k;
-      cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);
-      const {error}=await db.from('watches').insert({img:cv.toDataURL('image/jpeg',.82),price:f.price.value});
+      const imgs=[];
+      for(const file of f.photo.files){
+        const i=await createImageBitmap(file),k=Math.min(1,1000/Math.max(i.width,i.height));
+        const cv=document.createElement('canvas');cv.width=i.width*k;cv.height=i.height*k;
+        cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);
+        imgs.push(cv.toDataURL('image/jpeg',.8));
+      }
+      const {error}=await db.from('watches').insert({img:imgs[0],imgs,price:f.price.value});
       if(error)throw error;
       f.reset();say('Added.');products();
     }catch(x){say('Could not add the product.')}
